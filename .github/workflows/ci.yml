@@ -1,0 +1,47 @@
+# CI: run the tests and check that the Docker image builds, on every push and PR.
+#
+# Integration tests need the ingested database (74,879 codes + embeddings), which
+# CI doesn't have, so they skip themselves; unit and API tests run in full.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older, still-running run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no major-version tag; pin the exact release by commit SHA.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - name: Install dependencies (exactly as locked)
+        run: uv sync --locked
+      - name: Run tests
+        run: uv run pytest -rs
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: icd10-coder:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

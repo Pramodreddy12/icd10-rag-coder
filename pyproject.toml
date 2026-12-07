@@ -1,0 +1,47 @@
+[project]
+name = "icd10-coder"
+version = "0.1.0"
+description = "RAG assistant that suggests ICD-10-CM diagnosis codes for clinical notes, with evidence and guardrails"
+readme = "README.md"
+authors = [
+    { name = "Pramod", email = "apramodreddy3@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
+    "openai>=3.57.0",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
+    "streamlit>=1.68.0",
+    "torch>=2.15.0",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+# torch: use PyTorch's CPU-only wheels. On Linux the PyPI wheel bundles CUDA
+# (~3 GB of nvidia-* packages); we only run small models on CPU, so CI and the
+# Docker image stay small. (Windows PyPI wheels are CPU-only anyway.)
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true   # only torch comes from here; everything else from PyPI
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs the ingested Postgres database (skipped when it isn't reachable)"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
